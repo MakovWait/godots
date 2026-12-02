@@ -1,9 +1,11 @@
 class_name GodotsRecentReleases
+extends RefCounted
+## Provides access to recent Godots Hub releases.
 
 
 class I:
 	func async_has_updates() -> bool:
-		return utils.not_implemeted()
+		return ObjectHelpers.not_implemented()
 
 
 class Default extends I:
@@ -13,13 +15,14 @@ class Default extends I:
 		_releases = releases
 
 	func async_has_updates() -> bool:
+		@warning_ignore("redundant_await")
 		var has_updates := await _releases.async_has_newest_version()
 		return has_updates
 
 
 class Cached extends I:
 	const HOUR = 60 * 60
-	const UPDATES_CACHE_LIFETIME_SEC = 8 * HOUR
+	const UPDATES_CACHE_LIFETIME_SEC = 1 * HOUR
 
 	var _origin: I
 	
@@ -30,14 +33,19 @@ class Cached extends I:
 		await _actualize_cache()
 		return Cache.get_value("has_update", "value", false)
 	
+	func invalidate() -> void:
+		Cache.set_value("has_update", "last_checked", 0)
+		Cache.save()
+	
 	func _actualize_cache() -> void:
-		var last_checked_unix:int = Cache.get_value("has_update", "last_checked", 0)
-		if int(Time.get_unix_time_from_system()) - last_checked_unix > UPDATES_CACHE_LIFETIME_SEC:
+		var last_checked_unix: int = Cache.get_value("has_update", "last_checked", 0)
+		var cached_version: String = Cache.get_value("has_update", "current_version", "")
+		var age_sec: int = int(Time.get_unix_time_from_system()) - last_checked_unix
+		if age_sec > UPDATES_CACHE_LIFETIME_SEC or cached_version != Config.VERSION:
 			await _update_cache()
-		elif Cache.get_value("has_update", "current_version", Config.VERSION) != Config.VERSION:
-			await _update_cache() 
 	
 	func _update_cache() -> bool:
+		@warning_ignore("redundant_await")
 		var has_updates := await _origin.async_has_updates()
 		Cache.set_value("has_update", "value", has_updates)
 		Cache.set_value("has_update", "current_version", Config.VERSION)

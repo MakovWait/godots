@@ -1,6 +1,6 @@
 # Godot 4+ specific ignores
 .godot/
-
+builds/
 # Godot-specific ignores
 .import/
 export.cfg
@@ -32,3 +32,6 @@ addons/.gdunit_update
 
 /override.cfg
 /reports/*
+
+# Local AI tooling (Godot AI editor plugin)
+addons/godot_ai/

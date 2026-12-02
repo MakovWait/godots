@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bj3m1ptybcvdv" path="res://src/components/editors/local/editor_item/editor_item.gd" id="1_gsbp6"]
 [ext_resource type="PackedScene" uid="uid://b2tm4lxm80sj0" path="res://src/components/editors/local/editor_item/rename_editor_dialog.tscn" id="2_6et78"]
-[ext_resource type="Texture2D" uid="uid://bqnuds1nn277g" path="res://assets/Godot128x128.svg" id="2_8fw8m"]
+[ext_resource type="Texture2D" path="res://assets/Godot128x128.png" id="2_8fw8m"]
 [ext_resource type="Script" uid="uid://cohoevm32kfy" path="res://src/components/misc/favorite_button.gd" id="3_8hshq"]
 [ext_resource type="PackedScene" uid="uid://dgm66rd6ay24" path="res://src/components/editors/local/editor_item/add_extra_arguments_editor_dialog.tscn" id="3_dx4xf"]
 [ext_resource type="PackedScene" uid="uid://d2nl4stib3sjd" path="res://src/components/editors/local/editor_item/show_owners_dialog.tscn" id="3_k6g00"]
@@ -35,6 +35,7 @@ layout_mode = 2
 script = ExtResource("3_8hshq")
 
 [node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
 layout_mode = 2
 texture = ExtResource("2_8fw8m")
 script = ExtResource("5_48fct")
@@ -70,14 +71,14 @@ size_flags_horizontal = 3
 
 [node name="CustomMinimumSize" type="Node" parent="InfoVBox/Title/ActionsContainer"]
 script = ExtResource("10_vahym")
-custom_minimum_size = Vector2(300, 0)
+custom_minimum_size = Vector2(128, 0)
 
 [node name="ScrollContainer" type="ScrollContainer" parent="InfoVBox/Title/ActionsContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 2.0
 follow_focus = true
-horizontal_scroll_mode = 3
+horizontal_scroll_mode = 1
 vertical_scroll_mode = 3
 
 [node name="ActionsHBox" type="HBoxContainer" parent="InfoVBox/Title/ActionsContainer/ScrollContainer"]
@@ -110,10 +111,6 @@ layout_mode = 2
 text = "/home/kovkel/editor/path"
 script = ExtResource("8_d5wg1")
 
-[node name="CustomMinimumSize" type="Node" parent="InfoVBox/ScrollContainer/Path/PathLabel"]
-script = ExtResource("10_vahym")
-custom_minimum_size = Vector2(128, 0)
-
 [node name="EditorFeatures" type="Label" parent="InfoVBox/ScrollContainer/Path"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -127,6 +124,49 @@ script = ExtResource("7_0bi54")
 
 [node name="Control" type="Control" parent="InfoVBox/ScrollContainer/Path"]
 layout_mode = 2
+
+[node name="TemplatesJob" type="PanelContainer" parent="InfoVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 1
+
+[node name="VBox" type="VBoxContainer" parent="InfoVBox/TemplatesJob"]
+layout_mode = 2
+
+[node name="Line" type="HBoxContainer" parent="InfoVBox/TemplatesJob/VBox"]
+layout_mode = 2
+
+[node name="TemplatesIcon" type="TextureRect" parent="InfoVBox/TemplatesJob/VBox/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+stretch_mode = 5
+
+[node name="TemplatesStatus" type="Label" parent="InfoVBox/TemplatesJob/VBox/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="TemplatesRetryButton" type="Button" parent="InfoVBox/TemplatesJob/VBox/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+
+[node name="TemplatesCloseButton" type="Button" parent="InfoVBox/TemplatesJob/VBox/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+
+[node name="TemplatesProgress" type="ProgressBar" parent="InfoVBox/TemplatesJob/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+step = 0.0
+show_percentage = false
 
 [node name="Control2" type="Control" parent="InfoVBox"]
 layout_mode = 2

@@ -3,7 +3,6 @@ extends Control
 
 @onready var _left_spacer := %LeftSpacer as Control
 @onready var _right_spacer := %RightSpacer as Control
-@onready var _gui_base := get_parent()
 
 @onready var _main_container := %MainContainer as HBoxContainer
 @onready var _buttons_container := %ButtonsContainer as HBoxContainer
@@ -14,6 +13,14 @@ var _click_pos: Vector2i
 
 
 func _ready() -> void:
+	# Extended title bars overlap macOS traffic-light controls with the app UI.
+	# Keep the native macOS title bar while preserving the existing custom title
+	# bar behavior on Windows and Linux.
+	if OS.has_feature("macos"):
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_EXTEND_TO_TITLE, false)
+		hide()
+		return
+
 	if DisplayServer.has_feature(DisplayServer.FEATURE_EXTEND_TO_TITLE) and not Config.USE_SYSTEM_TITLE_BAR.ret():
 		#_setup_title_label()
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_EXTEND_TO_TITLE, true)
@@ -87,8 +94,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _resize() -> void:
 	var buttons_offet := Vector2i(
-		self.global_position.y + (self.size.y / 2),
-		self.global_position.y + (self.size.y / 2)
+		int(self.global_position.y + (self.size.y / 2.0)),
+		int(self.global_position.y + (self.size.y / 2.0))
 	)
 	DisplayServer.window_set_window_buttons_offset(
 		buttons_offet,

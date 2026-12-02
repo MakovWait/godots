@@ -1,4 +1,6 @@
 class_name GodotsDownloads
+extends RefCounted
+## Manages Godots Hub download operations.
 
 
 class I:
@@ -20,8 +22,11 @@ class Default extends I:
 	func download(url: String, callback: Callable) -> void:
 		var asset_download := _asset_download_scene.instantiate() as AssetDownload
 		_downloads_container.add_download_item(asset_download)
-		asset_download.icon.texture = preload("res://icon.svg")
-		asset_download.start(url, (Config.DOWNLOADS_PATH.ret() as String) + "/", "Godots.zip")
-		asset_download.downloaded.connect(func(abs_zip_path: String) -> void:
-			callback.call(abs_zip_path)
+		asset_download.icon.texture = preload("res://icon.png")
+		var file_name := url.get_file()
+		if file_name.is_empty():
+			file_name = "Dots-update"
+		asset_download.start(url, (Config.DOWNLOADS_PATH.ret() as String) + "/", file_name)
+		asset_download.downloaded.connect(func(abs_update_path: String) -> void:
+			callback.call(abs_update_path)
 		)

@@ -1,13 +1,29 @@
 class_name SettingsWindow
 extends AcceptDialog
+## Window for managing application settings.
 
+
+## Emitted when setting changes.
 signal _setting_changed(setting: Setting, new_value: Variant)
+## Emitted when settings changes.
 signal _settings_changed
 
 var _prev_rect: Rect2
 
 
 func _prepare_settings() -> Array:
+	var system_titlebar_supported := func() -> bool:
+		return DisplayServer.has_feature(DisplayServer.FEATURE_EXTEND_TO_TITLE) and not OS.has_feature("macos")
+	var theme_style := Config.editor_settings_proxy_get(
+		"interface/theme/style", "Modern"
+	) as String
+	var is_modern_style := theme_style != "Classic"
+	var default_base_color := (
+		Color(0.161, 0.161, 0.161)
+		if is_modern_style
+		else Color(0.153, 0.153, 0.153)
+	)
+	var default_theme_contrast := 0.3 if is_modern_style else 0.35
 	return [
 		SettingRestartRequired(SettingChangeObserved(SettingCfg(
 			"application/config/language",
@@ -46,7 +62,7 @@ func _prepare_settings() -> Array:
 			"application/config/use_system_titlebar",
 			Config.USE_SYSTEM_TITLE_BAR,
 			SettingCheckbox
-		))), func() -> bool: return DisplayServer.has_feature(DisplayServer.FEATURE_EXTEND_TO_TITLE)),
+		))), system_titlebar_supported),
 		
 		SettingRestartRequired(SettingChangeObserved(SettingCfg(
 			"application/config/use_native_file_dialog",
@@ -62,9 +78,20 @@ func _prepare_settings() -> Array:
 		)),
 		
 		SettingRestartRequired(SettingChangeObserved(SettingCfg(
+			"application/theme/style",
+			ConfigFileValue.new(
+				IConfigFileLike.of_config(Config.cfg),
+				"theme",
+				"interface/theme/style"
+			).bake_default("Modern"),
+			SettingThemeStyle,
+			tr("Visual style for controls and panels. Color presets are applied independently.")
+		))),
+
+		SettingRestartRequired(SettingChangeObserved(SettingCfg(
 			"application/theme/preset",
 			ConfigFileValue.new(
-				IConfigFileLike.of_config(Config._cfg), 
+				IConfigFileLike.of_config(Config.cfg), 
 				"theme",
 				"interface/theme/preset"
 			).bake_default("Default"),
@@ -74,10 +101,10 @@ func _prepare_settings() -> Array:
 		SettingCustomPresetTrigger(SettingRestartRequired(SettingChangeObserved(SettingCfg(
 			"application/theme/base_color",
 			ConfigFileValue.new(
-				IConfigFileLike.of_config(Config._cfg), 
+				IConfigFileLike.of_config(Config.cfg), 
 				"theme",
 				"interface/theme/base_color"
-			).bake_default(Color(0.21, 0.24, 0.29)),
+			).bake_default(default_base_color),
 			SettingColorPicker,
 			tr("Base color for the theme. Affects the background and primary UI elements.")
 		)))),
@@ -85,10 +112,10 @@ func _prepare_settings() -> Array:
 		SettingCustomPresetTrigger(SettingRestartRequired(SettingChangeObserved(SettingCfg(
 			"application/theme/accent_color",
 			ConfigFileValue.new(
-				IConfigFileLike.of_config(Config._cfg), 
+				IConfigFileLike.of_config(Config.cfg), 
 				"theme",
 				"interface/theme/accent_color"
-			).bake_default(Color(0.44, 0.73, 0.98)),
+			).bake_default(Color(0.337, 0.62, 1)),
 			SettingColorPicker,
 			tr("Accent color for the theme. Used for highlights and interactive elements.")
 		)))),
@@ -96,10 +123,10 @@ func _prepare_settings() -> Array:
 		SettingCustomPresetTrigger(SettingRestartRequired(SettingChangeObserved(SettingCfg(
 			"application/theme/contrast",
 			ConfigFileValue.new(
-				IConfigFileLike.of_config(Config._cfg), 
+				IConfigFileLike.of_config(Config.cfg), 
 				"theme",
 				"interface/theme/contrast"
-			).bake_default(0.3),
+			).bake_default(default_theme_contrast),
 			SettingSlider,
 			tr("Contrast ratio for the theme. Affects the brightness of the UI.")
 		)))),
@@ -134,9 +161,15 @@ func _prepare_settings() -> Array:
 
 		SettingChangeObserved(SettingCfg(
 			"application/advanced/check_only_stable_updates",
-			Config.ONLY_STABLE_UPDATES,
+			Config.only_stable_updates,
 			SettingCheckbox,
 			tr("Will check only stable Godots releases.")
+		)),
+		SettingChangeObserved(SettingCfg(
+			"application/advanced/extract_to_same_folder",
+			Config.extract_to_same_folder,
+			SettingCheckbox,
+			tr("Extract downloaded editors directly into the versions dir instead of creating a subfolder for each one.")
 		)),
 		SettingChangeObserved(SettingCfg(
 			"network/http_proxy/host",
@@ -200,12 +233,12 @@ func _ready() -> void:
 	left_vb.custom_minimum_size = Vector2(190, 0) * Config.EDSCALE
 	
 	
-	var right_vb: = %RightVB as VBoxContainer
+	var right_vb := %RightVB as VBoxContainer
 	right_vb.custom_minimum_size = Vector2(300, 0) * Config.EDSCALE
 	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	
 	
-	(%RestartInfoLabel as Label).text = tr("Godots must be restarted for changes to take effect.")
+	(%RestartInfoLabel as Label).text = tr("This program must be restarted for changes to take effect.")
 	(%RestartButton as Button).pressed.connect(func() -> void:
 		Config.save()
 		get_tree().quit()
@@ -244,9 +277,9 @@ func _setup_settings() -> void:
 	
 	var tree := %SectionsTree as Tree
 	tree.item_selected.connect(func() -> void:
-		var selected := tree.get_selected()
-		if selected:
-			var section: Variant = selected.get_metadata(0)
+		var sel := tree.get_selected()
+		if sel:
+			var section: Variant = sel.get_metadata(0)
 			if section is String:
 				_update_settings_visibility(section as String)
 	)
@@ -289,7 +322,7 @@ func SettingCfg(category: String, cfg_value: ConfigFileValue, prop_factory: Vari
 		cfg_value.ret(),
 		tooltip,
 		cfg_value.get_baked_default()
-	) as Setting).on_value_changed(func(v: Variant) -> void: cfg_value.put_custom(v, IConfigFileLike.of_config(Config._cfg)))
+	) as Setting).on_value_changed(func(v: Variant) -> void: cfg_value.put_custom(v, IConfigFileLike.of_config(Config.cfg)))
 
 
 func SettingChangeObserved(origin: Setting) -> Setting:
@@ -709,6 +742,7 @@ func SettingScale(a1: String, a2: Variant, a3: String, a4: Variant) -> SettingOp
 		}, tr("Custom")
 	)
 
+
 func SettingDirNameType(a1: String, a2: Variant, a3: String, a4: Variant) -> SettingOptionButton:
 	return SettingOptionButton.new(a1, a2, a3, a4,
 		{
@@ -753,11 +787,26 @@ class ThemePresetOptionButton extends SettingOptionButton:
 			),
 			CompInit.PRESSED(func(_c: Control) -> void:
 				OS.shell_open(
-					"https://github.com/MakovWait/godots/blob/main/.github/assets/THEMING.md"
+					"https://github.com/pablopenna/dots/blob/main/.github/assets/THEMING.md"
 				)\
 			)
 		]).add_to(target)
 		super.add_control(target)
+
+
+func SettingThemeStyle(a1: String, a2: String, a3: String, a4: Variant) -> SettingOptionButton:
+	return SettingOptionButton.new(a1, a2, a3, a4,
+		{
+			1: {
+				"name": tr("Modern"),
+				"value": "Modern",
+			},
+			2: {
+				"name": tr("Classic"),
+				"value": "Classic",
+			},
+		}, tr("Modern")
+	)
 
 
 func SettingThemePreset(a1: String, a2: String, a3: String, a4: Variant) -> ThemePresetOptionButton:
@@ -774,7 +823,7 @@ func SettingThemePreset(a1: String, a2: String, a3: String, a4: Variant) -> Them
 		"Custom"
 	]
 	var options := {}
-	for i in range(len(preset_names)):
+	for i: int in range(len(preset_names)):
 		options[i + 1] = {
 			'name': preset_names[i],
 			'value': preset_names[i],
@@ -812,6 +861,7 @@ class SettingColorPicker extends Setting:
 			])
 		])
 		control.add_to(target)
+
 
 class SettingSlider extends Setting:
 	func add_control(target: SettingControlTarget) -> void:

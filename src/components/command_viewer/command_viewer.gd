@@ -1,12 +1,18 @@
 class_name CommandViewer
 extends AcceptDialog
+## Displays and manages command execution output.
 
+
+## NEW COMMAND ACTIONS constant.
 const NEW_COMMAND_ACTIONS = [
 	Actions.REMOVE, Actions.EXECUTE, Actions.CREATE_PROCESS, Actions.EDIT
 ]
 
+## Packed scene for command view scene.
 @export var _command_view_scene: PackedScene
+## Packed scene for new command dialog scene.
 @export var _new_command_dialog_scene: PackedScene
+
 @onready var _execute_output_dialog := $ExecuteOutputDialog as AcceptDialog
 
 var _create_new_command_btn: Button
@@ -25,7 +31,7 @@ func _ready() -> void:
 	
 	var help := add_button(tr("Help"))
 	help.pressed.connect(func() -> void:
-		OS.shell_open("https://github.com/MakovWait/godots/blob/main/.github/assets/FEATURES.md#edit-commands")
+		OS.shell_open("https://github.com/pablopenna/dots/blob/main/.github/assets/FEATURES.md#edit-commands")
 	)
 	help.icon = get_theme_icon("ExternalLink", "EditorIcons")
 	
@@ -93,8 +99,21 @@ func _add_view(command: Command, commands: Commands) -> void:
 	if command.is_action_allowed(Actions.EXECUTE):
 		command_view.execute_btn.disabled = false
 		command_view.execute_btn.pressed.connect(func() -> void:
+			var execute_btn := command_view.execute_btn
+			execute_btn.disabled = true
+			# OS.execute waits for the process to exit (for Run/Edit, until the editor
+			# is closed), so only that call runs on a thread. The schema is built here
+			# because its source reads item state owned by the main thread.
+			var schema := command.process_schema()
 			var output := []
-			var err := command.execute(output)
+			var thread := Thread.new()
+			thread.start(func() -> int: return schema.execute(output, true, true))
+			while thread.is_alive():
+				await get_tree().process_frame
+			var err: int = thread.wait_to_finish()
+			# A refresh may have freed the view while the command was running.
+			if is_instance_valid(execute_btn):
+				execute_btn.disabled = false
 			var output_text := ""
 			if len(output) > 0:
 				output_text = output[0]
@@ -196,6 +215,9 @@ class Command:
 			output, true, true
 		)
 	
+	func process_schema() -> OSProcessSchema:
+		return _process_src.get_os_process_schema(_path, _args)
+	
 	func create_process() -> void:
 		_process_src.get_os_process_schema(_path, _args).create_process(true)
 	
@@ -211,7 +233,7 @@ class Commands:
 		return []
 	
 	func add(name: String, path: String, args: PackedStringArray, is_local: bool, icon: String, allowed_actions: PackedStringArray) -> Command:
-		assert(true, "Not implemented")
+		# Not implemented in base class.
 		return null
 	
 	func remove(name: String, is_local: bool) -> void:
@@ -382,7 +404,7 @@ class CommandsGeneric extends Commands:
 			_custom_commands_source.custom_commands = commands
 			return _to_command(name, path, args, allowed_actions, icon, is_local)
 		else:
-			assert(true, "Not implemented")
+			# Not implemented for this scope.
 			return null
 	
 	func remove(name: String, is_local: bool) -> void:
@@ -391,7 +413,8 @@ class CommandsGeneric extends Commands:
 			commands = commands.filter(func(x: Dictionary) -> bool: return x.name != name)
 			_custom_commands_source.custom_commands = commands
 		else:
-			assert(true, "Not implemented")
+			# Not implemented for this scope.
+			pass
 	
 	func _has_by_name(name: String) -> bool:
 		return len(

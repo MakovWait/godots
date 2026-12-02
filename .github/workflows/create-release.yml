@@ -1,66 +1,153 @@
-# Whenever a tag push matching pattern "v*" then run the job
+name: Create release
+
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*"
 
 env:
-  GODOT_VERSION: 4.5
+  GODOT_VERSION: "4.7"
   GODOT_RELEASE_TYPE: stable
 
 jobs:
-  # job id, can be anything
-  export_game:
-    # Always use ubuntu-latest for this action
-    runs-on: ubuntu-latest
-    # Add permission for release creation. Can be made narrower according to your needs
-    permissions: write-all
-    # Job name, can be anything
-    name: Export Game
+  export:
+    # Pinned rather than ubuntu-latest: an image roll changed the available wine
+    # packages once already, which silently broke the Windows export.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      # Always include the checkout step so that 
-      # your project is available for Godot to export
-      - name: checkout
-        uses: actions/checkout@v3.3.0
-        with:
-          submodules: "recursive"
+      - name: Checkout
+        uses: actions/checkout@v5
 
-      - name: Install Wine
-        id: wine_install
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends wine64
-          echo "WINE_PATH=$(which wine64)" >> $GITHUB_OUTPUT
+      - name: Prepare export directories
+        run: mkdir -p builds/linux builds/linux-arm64 builds/windows builds/windows-arm64 builds/macos
 
-      - name: export game
-        id: export
-        # Use latest version (see releases for all versions)
-        uses: firebelley/godot-export@v5.2.1
+      - name: Export Dots
+        uses: firebelley/godot-export@v8.0.0
         with:
-          # Defining all the required inputs
           godot_executable_download_url: https://github.com/godotengine/godot-builds/releases/download/${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE_TYPE }}/Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE_TYPE }}_linux.x86_64.zip
           godot_export_templates_download_url: https://github.com/godotengine/godot-builds/releases/download/${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE_TYPE }}/Godot_v${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE_TYPE }}_export_templates.tpz
           relative_project_path: .
-          archive_output: true
-          wine_path: ${{ steps.wine_install.outputs.WINE_PATH }}
- 
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          use_preset_export_path: true
 
-      - name: generate SHA512-SUMS.txt
+      - name: Check exported binaries
         run: |
-          cd "${{ steps.export.outputs.archive_directory }}"
-          sha512sum * > SHA512-SUMS.txt
-          echo "Generated SHA512-SUMS.txt:"
-          cat SHA512-SUMS.txt
+          # Stores the path of file <name> under <dir> in variable <var>, or fails.
+          find_export() {
+            local found
+            found="$(find "$2" -type f -name "$3" -print -quit)"
+            if [ -z "$found" ]; then
+              echo "::error::Export is missing $3 under $2"
+              exit 1
+            fi
+            printf -v "$1" '%s' "$found"
+          }
 
-        # This release action has worked well for me. However, you can most likely use any release action of your choosing.
-        # https://github.com/ncipollo/release-action
-      - name: create release
-        uses: ncipollo/release-action@v1.12.0
+          find_export linux_binary builds/linux Dots.x86_64
+          find_export linux_arm64_binary builds/linux-arm64 Dots.arm64
+          find_export windows_binary builds/windows Dots.exe
+          find_export windows_arm64_binary builds/windows-arm64 Dots.exe
+          find_export macos_archive builds/macos Dots.zip
+
+          sh packaging/check-arch.sh "$linux_binary" x86_64
+          sh packaging/check-arch.sh "$linux_arm64_binary" arm64
+          sh packaging/check-arch.sh "$windows_binary" x86_64
+          sh packaging/check-arch.sh "$windows_arm64_binary" arm64
+
+          {
+            echo "LINUX_BINARY=$linux_binary"
+            echo "LINUX_ARM64_BINARY=$linux_arm64_binary"
+            echo "WINDOWS_BINARY=$windows_binary"
+            echo "WINDOWS_ARM64_BINARY=$windows_arm64_binary"
+            echo "MACOS_ARCHIVE=$macos_archive"
+          } >> "$GITHUB_ENV"
+
+      - name: Build AppImages
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/runtime-aarch64" \
+            https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64
+          chmod +x "$RUNNER_TEMP/appimagetool" packaging/appimage/build.sh
+
+          APPIMAGETOOL="$RUNNER_TEMP/appimagetool" packaging/appimage/build.sh \
+            "$LINUX_BINARY" builds/appimage/Dots-x86_64.AppImage
+          APPIMAGETOOL="$RUNNER_TEMP/appimagetool" APPIMAGE_ARCH=aarch64 \
+            APPIMAGE_RUNTIME="$RUNNER_TEMP/runtime-aarch64" packaging/appimage/build.sh \
+            "$LINUX_ARM64_BINARY" builds/appimage/Dots-aarch64.AppImage
+
+          sh packaging/check-arch.sh builds/appimage/Dots-x86_64.AppImage x86_64
+          sh packaging/check-arch.sh builds/appimage/Dots-aarch64.AppImage arm64
+
+          # Each AppImage points AppImageUpdate to its .zsync file in the latest release.
+          for arch in x86_64 aarch64; do
+            appimage="builds/appimage/Dots-$arch.AppImage"
+            if ! grep -aqx "Filename: Dots-$arch.AppImage" "$appimage.zsync"; then
+              echo "::error::$appimage.zsync is missing or does not describe $appimage"
+              exit 1
+            fi
+          done
+
+      - name: Package release assets
+        run: |
+          mkdir -p dist
+          chmod +x "$LINUX_BINARY" "$LINUX_ARM64_BINARY"
+          # No Dots.console.exe here: the Windows presets set
+          # debug/export_console_wrapper=1 ("Debug Only"), so a release export
+          # deliberately produces the GUI exe alone. Shipping a console wrapper
+          # would require changing the presets to value 2.
+          zip -9 -q -j dist/Dots-Linux.zip "$LINUX_BINARY"
+          zip -9 -q -j dist/Dots-Linux-arm64.zip "$LINUX_ARM64_BINARY"
+          zip -9 -q -j dist/Dots-Windows.zip "$WINDOWS_BINARY"
+          zip -9 -q -j dist/Dots-Windows-arm64.zip "$WINDOWS_ARM64_BINARY"
+          cp "$MACOS_ARCHIVE" dist/Dots-macOS.zip
+          cp builds/appimage/Dots-x86_64.AppImage dist/Dots-x86_64.AppImage
+          cp builds/appimage/Dots-aarch64.AppImage dist/Dots-aarch64.AppImage
+          cp builds/appimage/Dots-x86_64.AppImage.zsync dist/Dots-x86_64.AppImage.zsync
+          cp builds/appimage/Dots-aarch64.AppImage.zsync dist/Dots-aarch64.AppImage.zsync
+
+          # v1.1 clients only recognize these two legacy asset names.
+          cp dist/Dots-Linux.zip dist/Linux.zip
+          cp dist/Dots-Windows.zip dist/Windows.zip
+
+          assets=(
+            Dots-Linux.zip
+            Dots-Linux-arm64.zip
+            Dots-Windows.zip
+            Dots-Windows-arm64.zip
+            Dots-macOS.zip
+            Dots-x86_64.AppImage
+            Dots-aarch64.AppImage
+            Dots-x86_64.AppImage.zsync
+            Dots-aarch64.AppImage.zsync
+          )
+          for asset in "${assets[@]}" Linux.zip Windows.zip; do
+            if [ ! -s "dist/$asset" ]; then
+              echo "::error::Release asset $asset is missing or empty"
+              exit 1
+            fi
+          done
+
+          (cd dist && sha512sum "${assets[@]}" > SHA512-SUMS.txt)
+          cat dist/SHA512-SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
-          draft: true
+          # Branch names may contain "/", which artifact names can't.
+          name: Dots-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: ncipollo/release-action@v1.18.0
+        with:
           tag: ${{ github.ref_name }}
-          artifacts: |
-            ${{ steps.export.outputs.archive_directory }}/*
-            ${{ steps.export.outputs.archive_directory }}/SHA512-SUMS.txt
+          name: Dots ${{ github.ref_name }}
+          generateReleaseNotes: true
+          makeLatest: true
+          artifacts: dist/*

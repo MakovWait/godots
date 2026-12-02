@@ -1,4 +1,10 @@
 class_name GodotsReleases
+extends RefCounted
+## Manages Godots Hub release information.
+
+@warning_ignore("shadowed_global_identifier")
+const VersionComparison = preload("res://src/services/version_comparison.gd")
+const UpdatePlatform = preload("res://src/services/update_platform.gd")
 
 
 class I:
@@ -21,28 +27,20 @@ class Default extends I:
 		_src = src
 	
 	func async_load() -> void:
+		@warning_ignore("redundant_await")
 		var json := await _src.async_all()
-		
-		var latest := {'value': null}
-		var check_is_latest := func(release: Release) -> void:
-			if latest.value != null or release.is_draft or release.is_prerelease:
-				return
-			release._mark_as_latest()
-			latest.value = release
 
 		_data.clear()
+		var latest: Release = null
 		for el: Dictionary in json:
 			var release := Release.new(el)
 			_data.append(release)
-			check_is_latest.call(release)
+			if latest == null and not release.is_draft and not release.is_prerelease:
+				latest = release
+				latest._mark_as_latest()
 
-		var release: Release
-		if Config.ONLY_STABLE_UPDATES.ret() and latest.value:
-			release = latest.value
-		elif len(_data) > 0:
-			release = _data[0]
-		if release != null and release.tag_name != Config.VERSION:
-			release._mark_as_ready_to_update()
+		if latest != null and VersionComparison.is_newer(latest.tag_name, Config.VERSION):
+			latest._mark_as_ready_to_update()
 		_fetched = true
 
 	func async_has_newest_version() -> bool:
@@ -52,14 +50,12 @@ class Default extends I:
 					return true
 			return false
 		else:
-			var release: GodotsReleases.Release
-			if Config.ONLY_STABLE_UPDATES.ret():
-				var json: Variant = await _src.async_latest()
-				release = _to_release_or_null(json)
-			else:
-				var json: Variant = await _src.async_recent()
-				release = _to_release_or_null(json)
-			return release.tag_name != Config.VERSION
+			@warning_ignore("redundant_await")
+			var json: Variant = await _src.async_latest()
+			var release := _to_release_or_null(json)
+			if release == null:
+				return false
+			return VersionComparison.is_newer(release.tag_name, Config.VERSION)
 
 	func all() -> Array[Release]:
 		return _data
@@ -73,15 +69,15 @@ class Default extends I:
 
 class Src:
 	func async_all() -> Array:
-		return utils.not_implemeted()
+		return ObjectHelpers.not_implemented()
 
 	## return is Optional[Dictionary]
 	func async_latest() -> Variant:
-		return utils.not_implemeted()
+		return ObjectHelpers.not_implemented()
 	
 	## return is Optional[Dictionary]
 	func async_recent() -> Variant:
-		return utils.not_implemeted()
+		return ObjectHelpers.not_implemented()
 
 
 class SrcFileSystem extends Src:
@@ -216,12 +212,14 @@ class ReleaseAsset:
 	func _init(json: Dictionary) -> void:
 		_json = json
 	
-	func is_godots_bin_for_current_platform() -> bool:
-		var zip_name: String
-		if OS.has_feature("windows"):
-			zip_name = "Windows.Desktop.zip"
-		elif OS.has_feature("macos"):
-			zip_name = "macOS.zip"
-		elif OS.has_feature("linux"):
-			zip_name = "LinuxX11.zip"
-		return name == zip_name
+	## Whether this asset is the Hub build this Hub can update itself from. AppImage
+	## installs take the AppImage unless [param prefer_appimage] says otherwise.
+	func is_godots_bin_for_current_platform(
+		prefer_appimage := not UpdatePlatform.running_appimage_path().is_empty()
+	) -> bool:
+		return is_godots_bin_for(OS.get_name(), Engine.get_architecture_name(), prefer_appimage)
+
+	## Whether this asset is the Hub build for [param platform] ([method OS.get_name]) and
+	## [param arch] ([method Engine.get_architecture_name]).
+	func is_godots_bin_for(platform: String, arch: String, prefer_appimage := false) -> bool:
+		return name in UpdatePlatform.asset_candidates(platform, prefer_appimage, arch)

@@ -1,67 +1,101 @@
 class_name zip
+extends RefCounted
+## Provides zip.
 
-static func unzip(zip_path: String, target_dir: String) -> void:
-	DirAccess.make_dir_absolute(target_dir)
 
-	var output := []
-	var exit_code: int
+static func unzip(zip_path: String, target_dir: String) -> Error:
+	var mkdir_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(target_dir))
+	if mkdir_error != OK:
+		return mkdir_error
+
+	var source := ProjectSettings.globalize_path(zip_path)
+	var target := ProjectSettings.globalize_path(target_dir)
+	var output: Array = []
+	var exit_code: int = FAILED
 	if OS.has_feature("windows"):
+		var command := "Expand-Archive -LiteralPath %s -DestinationPath %s -Force" % [
+			_ps_quote(source),
+			_ps_quote(target),
+		]
 		exit_code = OS.execute(
 			"powershell.exe", 
 			[
-				"-command",
-				"\"Expand-Archive '%s' '%s'\" -Force" % [ 
-					ProjectSettings.globalize_path(zip_path), 
-					ProjectSettings.globalize_path(target_dir)
-				]
+				"-NoProfile",
+				"-NonInteractive",
+				"-Command",
+				command,
 			], output, true
 		)
-		Output.push(output.pop_front())
-		Output.push("unzip executed with exit code: %s" % exit_code)
 	elif OS.has_feature("macos"):
 		exit_code = OS.execute(
-			"unzip", 
-			[
-				"%s" % ProjectSettings.globalize_path(zip_path), 
-				"-d", 
-				"%s" % ProjectSettings.globalize_path(target_dir)
-			], output, true
+			"ditto",
+			["-x", "-k", source, target],
+			output,
+			true,
 		)
-		Output.push(output.pop_front())
-		Output.push("unzip executed with exit code: %s" % exit_code)
 	elif OS.has_feature("linux"):
 		exit_code = OS.execute(
 			"unzip",
-			[
-				"-o",
-				"%s" % ProjectSettings.globalize_path(zip_path), 
-				"-d",
-				"%s" % ProjectSettings.globalize_path(target_dir)
-			], output, true
+			["-o", source, "-d", target],
+			output,
+			true,
 		)
-		Output.push(output.pop_front())
-		Output.push("unzip executed with exit code: %s" % exit_code)
+	for line: Variant in output:
+		Output.push(str(line))
+	Output.push("unzip executed with exit code: %s" % exit_code)
+	return OK if exit_code == 0 else FAILED
+
+
+static func _ps_quote(value: String) -> String:
+	return "'%s'" % value.replace("'", "''")
 
 
 ## A procedure that unzips a zip file to a target directory, keeping the
-## target directory as root, rather than the zip's root directory.
-static func unzip_to_path(zip: ZIPReader, destiny: String) -> Error:
-	var files := zip.get_files()
-	var err: int
+## target directory as root, rather than the zip's root directory (if it has one).
+## Fails with ERR_FILE_BAD_PATH before writing anything if an entry would land
+## outside the target directory.
+static func unzip_to_path(zip_reader: ZIPReader, destiny: String) -> Error:
+	var root := destiny.simplify_path()
+	var entries: Array[String] = []
+	for zip_file_name: String in zip_reader.get_files():
+		# Resource forks added by the macOS archiver.
+		if not zip_file_name.begins_with("__MACOSX/"):
+			entries.append(zip_file_name)
 
-	for zip_file_name in files:
-		if zip_file_name == files[0]:
+	# Strip the root folder only when every entry is inside it.
+	var prefix := ""
+	if not entries.is_empty() and entries[0].contains("/"):
+		prefix = entries[0].get_slice("/", 0) + "/"
+		for zip_file_name: String in entries:
+			if not zip_file_name.begins_with(prefix):
+				prefix = ""
+				break
+
+	# Validate every entry first so a malicious zip leaves no partial files.
+	var targets: Array[String] = []
+	for zip_file_name: String in entries:
+		var rel := zip_file_name.trim_prefix(prefix)
+		var target := "" if rel.is_empty() else root.path_join(rel).simplify_path()
+		if not target.is_empty() and not target.begins_with(root + "/"):
+			return ERR_FILE_BAD_PATH
+		targets.append(target)
+
+	for i: int in entries.size():
+		var target := targets[i]
+		if target.is_empty():
 			continue
-		var target_file_name := destiny.path_join(zip_file_name.split("/", false, 1)[1])
-		if zip_file_name.ends_with("/"):
-			err = DirAccess.make_dir_recursive_absolute(target_file_name)
-			if err != OK:
-				return err
-		else:
-			var file_contents := zip.read_file(zip_file_name)
-			var file := FileAccess.open(target_file_name, FileAccess.WRITE)
-			if not file:
-				return FileAccess.get_open_error()
-			file.store_buffer(file_contents)
-			file.close()
+		if entries[i].ends_with("/"):
+			var dir_err := DirAccess.make_dir_recursive_absolute(target)
+			if dir_err != OK:
+				return dir_err
+			continue
+		# Zips without folder entries still need the parent folders.
+		var parent_err := DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+		if parent_err != OK:
+			return parent_err
+		var file := FileAccess.open(target, FileAccess.WRITE)
+		if not file:
+			return FileAccess.get_open_error()
+		file.store_buffer(zip_reader.read_file(entries[i]))
+		file.close()
 	return OK

@@ -1,22 +1,23 @@
-[gd_scene load_steps=16 format=3 uid="uid://omgg45dpxftx"]
+[gd_scene format=3 uid="uid://omgg45dpxftx"]
 
 [ext_resource type="Script" uid="uid://rj237qsrvde4" path="res://src/main/gui/gui_main.gd" id="1_yjveq"]
 [ext_resource type="PackedScene" uid="uid://cb6u1mub27xo" path="res://src/components/asset_download/asset_download.tscn" id="2_gfvot"]
 [ext_resource type="Script" uid="uid://cuv8eddu5qd6g" path="res://src/main/gui/auto_updates.gd" id="3_xje7q"]
 [ext_resource type="PackedScene" uid="uid://csgrsfoydw3m4" path="res://src/components/title_bar/title_bar.tscn" id="4_gf6dh"]
+[ext_resource type="Texture2D" uid="uid://cuyw38irw6mnm" path="res://assets/logo/logo_64.webp" id="5_1dsd8"]
 [ext_resource type="PackedScene" uid="uid://qxd7fbvfbjs5" path="res://src/components/projects/projects.tscn" id="5_dexs5"]
 [ext_resource type="PackedScene" uid="uid://bpi7ggvfe5uhq" path="res://src/components/editors/local/local_editors.tscn" id="6_tm278"]
 [ext_resource type="PackedScene" uid="uid://dxnoecc3ruw3t" path="res://src/components/editors/remote/remote_editors.tscn" id="7_m50ss"]
 [ext_resource type="PackedScene" uid="uid://pa8k1h8e2ib" path="res://src/components/godots_releases/godots_releases.tscn" id="8_aidwm"]
 [ext_resource type="PackedScene" uid="uid://cnweym2t3je6y" path="res://src/components/downloads_container/downloads_container.tscn" id="9_drkdu"]
 [ext_resource type="PackedScene" uid="uid://cdyq5l2atcuap" path="res://src/components/asset_lib_projects/asset_lib_projects.tscn" id="9_drvxo"]
-[ext_resource type="Script" uid="uid://dcf4qjuio4jrj" path="res://src/components/misc/news_button.gd" id="10_ciylo"]
+[ext_resource type="PackedScene" uid="uid://ddy2k6q8u4m3h" path="res://src/components/news/news.tscn" id="10_news"]
 [ext_resource type="Script" uid="uid://cem5jcbasufp" path="res://src/components/misc/notifications_button.gd" id="11_qd3hf"]
 [ext_resource type="PackedScene" uid="uid://buwhvihmtjeff" path="res://src/components/tags/manage_tags.tscn" id="12_6d5cn"]
 [ext_resource type="PackedScene" uid="uid://btxxnjmhy4bqw" path="res://src/components/command_viewer/command_viewer.tscn" id="13_mk5sf"]
 [ext_resource type="PackedScene" uid="uid://b3aprmu6od0wa" path="res://src/components/settings/settings_window.tscn" id="14_3j6hr"]
 
-[node name="Main" type="Control" node_paths=PackedStringArray("_remote_editors", "_local_editors", "_projects", "_asset_lib_projects", "_godots_releases", "_auto_updates", "_title_tabs", "_updates", "_tab_container")]
+[node name="Main" type="Control" unique_id=1631892630 node_paths=PackedStringArray("_remote_editors", "_local_editors", "_projects", "_asset_lib_projects", "_godots_releases", "_auto_updates", "_sidebar_nav", "_news", "_tab_container")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -24,22 +25,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_yjveq")
-_remote_editors = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer/Remote Editors")
-_local_editors = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer/Local Editors")
-_projects = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer/Local Projects")
-_asset_lib_projects = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer/Asset Library Projects")
-_godots_releases = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer/Updates")
+_remote_editors = NodePath("GuiBase/MainVBox/ContentStack/InstallEditorModal")
+_local_editors = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer/Local Editors")
+_projects = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer/Local Projects")
+_asset_lib_projects = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer/Asset Library Projects")
+_godots_releases = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer/Updates")
 _auto_updates = NodePath("AutoUpdates")
 _asset_download = ExtResource("2_gfvot")
-_title_tabs = NodePath("GuiBase/MainVBox/TitleBar/ButtonsContainer")
-_updates = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer/Updates")
-_tab_container = NodePath("GuiBase/MainVBox/Content/VBoxContainer/TabContainer")
+_sidebar_nav = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/NavButtons")
+_news = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer/News")
+_tab_container = NodePath("GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer")
 
-[node name="AutoUpdates" type="Node" parent="." node_paths=PackedStringArray("_notification_button")]
+[node name="AutoUpdates" type="Node" parent="." unique_id=1122916652 node_paths=PackedStringArray("_notification_button")]
 script = ExtResource("3_xje7q")
-_notification_button = NodePath("../GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer/HBoxContainer/UpdatesButton")
+_notification_button = NodePath("../GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection/FooterMargin/FooterVBox/VersionRow/UpdateButton")
 
-[node name="GuiBase" type="Panel" parent="."]
+[node name="GuiBase" type="Panel" parent="." unique_id=99178886]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -48,7 +49,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MainVBox" type="VBoxContainer" parent="GuiBase"]
+[node name="MainVBox" type="VBoxContainer" parent="GuiBase" unique_id=488112704]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -57,98 +58,212 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="TitleBar" parent="GuiBase/MainVBox" instance=ExtResource("4_gf6dh")]
+[node name="TitleBar" parent="GuiBase/MainVBox" unique_id=292129083 instance=ExtResource("4_gf6dh")]
 layout_mode = 2
 
-[node name="SettingsButton" type="Button" parent="GuiBase/MainVBox/TitleBar/MainContainer" index="3"]
+[node name="ContentStack" type="MarginContainer" parent="GuiBase/MainVBox" unique_id=1043458308]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ContentHBox" type="HBoxContainer" parent="GuiBase/MainVBox/ContentStack" unique_id=475028795]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="SidebarSlot" type="Control" parent="GuiBase/MainVBox/ContentStack/ContentHBox" unique_id=1576418354]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(276, 0)
+clip_contents = true
+layout_mode = 2
+
+[node name="SidebarSurface" type="Panel" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot" unique_id=299276348]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SidebarClip" type="Control" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot" unique_id=1323944339]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SidebarPanel" type="PanelContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip" unique_id=344796124]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(276, 0)
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -276.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="SidebarVBox" type="VBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel" unique_id=97988192]
+layout_mode = 2
+
+[node name="SidebarTopMargin" type="MarginContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox" unique_id=568543787]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="LogoTitleRow" type="HBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/SidebarTopMargin" unique_id=129739704]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SidebarLogo" type="TextureRect" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/SidebarTopMargin/LogoTitleRow" unique_id=1142709005]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_1dsd8")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SidebarTitle" type="Label" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/SidebarTopMargin/LogoTitleRow" unique_id=1058708736]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 30
+text = "Godot Hub"
+vertical_alignment = 2
+
+[node name="NavButtons" type="VBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox" unique_id=659478993]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox" unique_id=537171883]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HSeparator" type="HSeparator" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox" unique_id=742485443]
+layout_mode = 2
+
+[node name="BottomSection" type="VBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox" unique_id=940769744]
+layout_mode = 2
+
+[node name="SettingsButton" type="Button" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection" unique_id=1789161024]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-text = "settings"
-flat = true
-icon_alignment = 1
+text = "Settings"
+alignment = 0
 
-[node name="Content" type="MarginContainer" parent="GuiBase/MainVBox"]
+[node name="FooterMargin" type="MarginContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection" unique_id=1662780350]
 layout_mode = 2
-size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
-[node name="VBoxContainer" type="VBoxContainer" parent="GuiBase/MainVBox/Content"]
+[node name="FooterVBox" type="VBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection/FooterMargin" unique_id=1636609571]
 layout_mode = 2
+theme_override_constants/separation = 4
 
-[node name="TabContainer" type="TabContainer" parent="GuiBase/MainVBox/Content/VBoxContainer"]
-unique_name_in_owner = true
+[node name="VersionRow" type="HBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection/FooterMargin/FooterVBox" unique_id=761511272]
 layout_mode = 2
-size_flags_vertical = 3
-tabs_visible = false
+theme_override_constants/separation = 6
 
-[node name="Local Projects" parent="GuiBase/MainVBox/Content/VBoxContainer/TabContainer" instance=ExtResource("5_dexs5")]
-layout_mode = 2
-
-[node name="Asset Library Projects" parent="GuiBase/MainVBox/Content/VBoxContainer/TabContainer" instance=ExtResource("9_drvxo")]
-visible = false
-layout_mode = 2
-
-[node name="Local Editors" parent="GuiBase/MainVBox/Content/VBoxContainer/TabContainer" instance=ExtResource("6_tm278")]
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Remote Editors" parent="GuiBase/MainVBox/Content/VBoxContainer/TabContainer" instance=ExtResource("7_m50ss")]
-visible = false
-layout_mode = 2
-
-[node name="Updates" parent="GuiBase/MainVBox/Content/VBoxContainer/TabContainer" instance=ExtResource("8_aidwm")]
-visible = false
-layout_mode = 2
-
-[node name="DownloadsContainer" parent="GuiBase/MainVBox/Content/VBoxContainer" instance=ExtResource("9_drkdu")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="PanelContainer" type="PanelContainer" parent="GuiBase/MainVBox/Content/VBoxContainer"]
-layout_mode = 2
-
-[node name="HBoxContainer" type="HBoxContainer" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer"]
-layout_mode = 2
-
-[node name="NewsButton" type="LinkButton" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("10_ciylo")
-
-[node name="Control" type="Control" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="HBoxContainer" type="HBoxContainer" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer"]
-layout_mode = 2
-
-[node name="UpdatesButton" type="Button" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer/HBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-icon_alignment = 1
-script = ExtResource("11_qd3hf")
-
-[node name="VBoxContainer" type="VBoxContainer" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer/HBoxContainer"]
-layout_mode = 2
-
-[node name="Control" type="Control" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer/HBoxContainer/VBoxContainer"]
-layout_mode = 2
-
-[node name="VersionButton" type="LinkButton" parent="GuiBase/MainVBox/Content/VBoxContainer/PanelContainer/HBoxContainer/HBoxContainer/VBoxContainer"]
+[node name="VersionButton" type="LinkButton" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection/FooterMargin/FooterVBox/VersionRow" unique_id=730387418]
 unique_name_in_owner = true
 layout_mode = 2
 text = "1.0.dev"
 
-[node name="ManageTags" parent="." instance=ExtResource("12_6d5cn")]
+[node name="UpdateButton" type="Button" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarClip/SidebarPanel/SidebarVBox/BottomSection/FooterMargin/FooterVBox/VersionRow" unique_id=17100319]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("11_qd3hf")
+
+[node name="SidebarHandleRail" type="Panel" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot" unique_id=1027746186]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -32.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="HandleCenter" type="CenterContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarHandleRail" unique_id=2105550369]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SidebarToggleButton" type="Button" parent="GuiBase/MainVBox/ContentStack/ContentHBox/SidebarSlot/SidebarHandleRail/HandleCenter" unique_id=1021564254]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 42)
+layout_mode = 2
+flat = true
+
+[node name="ContentArea" type="VBoxContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox" unique_id=2033208643]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TabContainer" type="TabContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea" unique_id=1298306409]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+tabs_visible = false
+
+[node name="Local Projects" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer" unique_id=288619325 instance=ExtResource("5_dexs5")]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="Asset Library Projects" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer" unique_id=2015040410 instance=ExtResource("9_drvxo")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="Local Editors" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer" unique_id=1293179515 instance=ExtResource("6_tm278")]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+metadata/_tab_index = 2
+
+[node name="Updates" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer" unique_id=1011229129 instance=ExtResource("8_aidwm")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 3
+
+[node name="News" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea/TabContainer" unique_id=1361388465 instance=ExtResource("10_news")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 4
+
+[node name="DownloadsContainer" parent="GuiBase/MainVBox/ContentStack/ContentHBox/ContentArea" unique_id=1491762013 instance=ExtResource("9_drkdu")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="InstallEditorModal" parent="GuiBase/MainVBox/ContentStack" unique_id=1809014362 instance=ExtResource("7_m50ss")]
+layout_mode = 2
+
+[node name="ManageTags" parent="." unique_id=1265101959 instance=ExtResource("12_6d5cn")]
 visible = false
 
-[node name="CommandViewer" parent="." instance=ExtResource("13_mk5sf")]
+[node name="CommandViewer" parent="." unique_id=70397971 instance=ExtResource("13_mk5sf")]
 unique_name_in_owner = true
 
-[node name="Settings" parent="." instance=ExtResource("14_3j6hr")]
+[node name="Settings" parent="." unique_id=615544451 instance=ExtResource("14_3j6hr")]
 visible = false
 
 [editable path="GuiBase/MainVBox/TitleBar"]

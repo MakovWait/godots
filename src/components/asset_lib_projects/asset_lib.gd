@@ -1,6 +1,11 @@
 class_name AssetLib
+extends RefCounted
+## Provides access to the Godot asset library API.
+
 
 # https://github.com/godotengine/godot-asset-library/blob/master/API.md
+
+
 class Params:
 	# any|addon|project
 	var type: String = "project":
@@ -75,7 +80,7 @@ static func params_to_search(params: Params) -> String:
 
 class _IUrlSearchParam:
 	func join(prev: String, params: Params) -> String:
-		return utils.not_implemeted()
+		return ObjectHelpers.not_implemented()
 
 
 class _UrlSearchParamBase extends _IUrlSearchParam:
@@ -160,7 +165,7 @@ class Items:
 	
 	func _init(data: Dictionary) -> void:
 		_data = data
-	
+
 
 class Factory:
 	func construct(url: String) -> I:
@@ -205,7 +210,7 @@ class Fake extends I:
 		return Items.new(json as Dictionary)
 
 	func async_fetch_one(id: String) -> Item:
-		var json: Variant = utils.response_to_json(await HttpClient.async_http_get(
+		var json: Variant = JsonResponseParser.parse_http_response(await HttpClient.async_http_get(
 			_url.path_join("asset").path_join(id),
 			["Accept: application/vnd.github.v3+json"]
 		))
@@ -258,6 +263,35 @@ class Item:
 			for x: Dictionary in _data.get("previews", []):
 				result.append(ItemPreview.new(x))
 			return result
+
+	var previous_versions: Array[ItemVersion]:
+		get:
+			var result: Array[ItemVersion] = []
+			for x: Dictionary in _data.get("previous_versions", []):
+				result.append(ItemVersion.new(x))
+			return result
+
+	func _init(data: Dictionary) -> void:
+		_data = data
+
+
+class ItemVersion:
+	var _data: Dictionary
+
+	var version_string: String:
+		get: return _data.get("version_string", "")
+
+	var godot_version: String:
+		get: return _data.get("godot_version", "")
+
+	var download_url: String:
+		get: return _data.get("download_url", "")
+
+	var download_hash: String:
+		get: return _data.get("download_hash", "")
+
+	var download_commit: String:
+		get: return _data.get("download_commit", "")
 
 	func _init(data: Dictionary) -> void:
 		_data = data

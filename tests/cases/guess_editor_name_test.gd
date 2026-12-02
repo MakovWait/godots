@@ -35,6 +35,21 @@ func test_guess_name_dev_releases() -> void:
 	])
 
 
+func test_guess_name_redot() -> void:
+	_assert_bulk([
+		["Redot_v26.3-stable_linux_x64.zip",              "Redot v26.3 stable"],
+		["Redot_v26.3-stable_linux_x64",                  "Redot v26.3 stable"],
+		["Redot_v26.3-stable_linux_mono_x64.zip",         "Redot v26.3 stable mono"],
+		["Redot_v26.3-stable_windows_win64.zip",          "Redot v26.3 stable"],
+		["Redot_v26.3-stable_windows_mono_win64.zip",     "Redot v26.3 stable mono"],
+		["Redot_v26.3-stable_macos_universal.zip",        "Redot v26.3 stable"],
+		["Redot_v26.3-stable_macos_mono_universal.zip",   "Redot v26.3 stable mono"],
+		["Redot_v26.3-rc.3_linux_x64.zip",                "Redot v26.3 rc.3"],
+		["Redot_v4.4-beta_linux_x64.zip",                 "Redot v4.4 beta"],
+		["redot-4.3-stable.tar.xz",                       "Redot v4.3 stable"],
+	])
+
+
 func test_guess_name_mono() -> void:
 	_assert_bulk([
 		["Godot_v4.2_mono_win64.exe",                  "Godot v4.2 mono"],
@@ -120,7 +135,7 @@ func test_guess_name_zip_basenames_without_extension() -> void:
 	]
 	_assert_bulk(cases)
 	for c: Array in cases:
-		assert_str(utils.guess_editor_name(c[0] as String)).is_not_equal("Godot_v4")
+		assert_str(EditorNameGuesser.guess_editor_name(c[0] as String)).is_not_equal("Godot_v4")
 
 
 func test_guess_name_from_downloaded_zip_filename() -> void:
@@ -139,6 +154,52 @@ func test_guess_name_from_downloaded_zip_filename() -> void:
 	for i in len(zip_names):
 		var basename := (zip_names[i] as String).replace(".zip", "")
 		_assert_name(basename, expected[i] as String)
+func test_guess_name_dev_builds() -> void:
+	var cases := [
+		["Godot_v4.8-dev6_linux.x86_64",          "Godot v4.8 dev6"],
+		["Godot_v4.8-dev6_mono_linux.x86_64",     "Godot v4.8 dev6 mono"],
+		["Godot_v4.8-dev6_win64.exe",             "Godot v4.8 dev6"],
+		["Godot_v4.8-dev6_mono_macos.universal",  "Godot v4.8 dev6 mono"],
+		["Godot_v4.8-dev6_linux.x86_64.zip",      "Godot v4.8 dev6"],
+	]
+
+	_assert_bulk(cases)
+
+
+func test_guess_name_without_extension() -> void:
+	# Downloads strip ".zip" before guessing, so Mono assets have no extension left.
+	var cases := [
+		["Godot_v4.8-dev6_mono_linux_x86_64",     "Godot v4.8 dev6 mono"],
+		["Godot_v4.8-dev6_mono_win64",            "Godot v4.8 dev6 mono"],
+		["Godot_v4.7-beta1_mono_linux_x86_64",    "Godot v4.7 beta1 mono"],
+		["Godot_v4.7.2-rc1_mono_linux_x86_64",    "Godot v4.7.2 rc1 mono"],
+		["Godot_v4.5-stable_mono_linux_x86_64",   "Godot v4.5 stable mono"],
+		["Godot_v4.5-stable_mono_win64",          "Godot v4.5 stable mono"],
+		["Godot_v3.6.3-stable_mono_x11_64",       "Godot v3.6.3 stable mono"],
+		["Godot_v4.1.1-stable",                   "Godot v4.1.1 stable"],
+		["/home/user/Downloads/Godot_v4.8-dev6_mono_linux_x86_64", "Godot v4.8 dev6 mono"],
+	]
+
+	_assert_bulk(cases)
+
+
+func test_guess_name_prefers_file_name_over_folders() -> void:
+	var cases := [
+		["/home/u/game-dev/Godot_v4.3-stable_linux.x86_64",        "Godot v4.3 stable"],
+		["/home/u/godot-dev/Godot_v4.4-beta1_linux.x86_64",        "Godot v4.4 beta1"],
+		["/home/u/game-dev/Godot_v4.8-dev6_mono_linux_x86_64",     "Godot v4.8 dev6 mono"],
+		["C:/Users/u/game-dev/Godot_v4.3-stable_mono_win64.exe",   "Godot v4.3 stable mono"],
+		["/opt/godot-4.2/Godot_v4.3-stable_linux.x86_64",          "Godot v4.3 stable"],
+		# No version in the file name: the folders are used.
+		["/opt/godot-4.3.1/godot",                                 "Godot v4.3.1"],
+	]
+
+	_assert_bulk(cases)
+
+
+func test_case_insensitivity_and_extensions() -> void:
+	_assert_name("GODOT-V4.2-RC1-WIN64.EXE", "Godot v4.2 rc1")
+	_assert_name("godot_v4.2-rc1.tar.xz",    "Godot v4.2 rc1") # only last extension stripped
 
 
 func test_guess_name_preserves_version_dots() -> void:
@@ -173,7 +234,7 @@ func test_guess_name_misc() -> void:
 
 
 func _assert_name(file_name: String, expected: String) -> void:
-	assert_str(utils.guess_editor_name(file_name)).is_equal(expected)
+	assert_str(EditorNameGuesser.guess_editor_name(file_name)).is_equal(expected)
 
 
 func _assert_bulk(cases: Array) -> void:

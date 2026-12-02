@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Dots
+GenericName=Godot Version Manager
+Comment=Desktop app for managing Godot Engine versions and projects
+Exec=Dots
+Icon=dots
+Terminal=false
+PrefersNonDefaultGPU=true
+Type=Application
+Categories=Development;IDE;
+StartupWMClass=Dots
+StartupNotify=true
+X-AppImage-Version=@APP_VERSION@

@@ -592,3 +592,54 @@ msgstr "草稿"
 
 msgid "语言"
 msgstr "语言"
+
+msgid "No editor installed."
+msgstr "未安装编辑器。"
+
+msgid "Installs"
+msgstr "安装"
+
+msgid "Stable releases"
+msgstr "稳定版本"
+
+msgid "Pre-releases"
+msgstr "预发布版本"
+
+msgid "Archive"
+msgstr "归档"
+
+msgid "No installs"
+msgstr "暂无安装"
+
+msgid "To get started, install or locate a Godot editor."
+msgstr "要开始，请安装或定位 Godot 编辑器版本。"
+
+msgid "Install Editor"
+msgstr "安装编辑器"
+
+msgid "Download latest stable"
+msgstr "下载最新稳定版"
+
+msgid "Downloads the newest stable Godot build for this OS."
+msgstr "下载适用于当前操作系统的最新稳定 Godot 构建。"
+
+msgid "Could not find a stable editor download for this platform."
+msgstr "找不到适用于此平台的稳定版编辑器下载。"
+
+msgid "Hide sidebar"
+msgstr "隐藏侧边栏"
+
+msgid "Show sidebar"
+msgstr "显示侧边栏"
+
+msgid "Style"
+msgstr "样式"
+
+msgid "Modern"
+msgstr "现代"
+
+msgid "Classic"
+msgstr "经典"
+
+msgid "Visual style for controls and panels. Color presets are applied independently."
+msgstr "控件和面板的视觉样式。颜色预设将独立应用。"
