@@ -98,7 +98,7 @@ func start(url: String, target_abs_dir: String, file_name: String, title_name:St
 		return
 	
 	#TODO handle deadlock
-	while _download.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+	while _requesting:
 		if _download.get_body_size() > 0:
 			_progress_bar.max_value = _download.get_body_size()
 			_progress_bar.value = _download.get_downloaded_bytes()
@@ -149,3 +149,4 @@ func _remove_downloaded_file() -> void:
 		DirAccess.remove_absolute(
 			ProjectSettings.globalize_path(_download.download_file)
 		)
+
