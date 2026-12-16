@@ -83,5 +83,7 @@ layout_mode = 2
 text = "Install..."
 
 [node name="HTTPRequest" type="HTTPRequest" parent="."]
+use_threads = true
 
 [node name="AcceptErrorDialog" type="AcceptDialog" parent="."]
+
